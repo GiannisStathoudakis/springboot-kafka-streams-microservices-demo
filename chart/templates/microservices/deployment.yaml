@@ -93,10 +93,10 @@ spec:
             httpGet:
               path: /api/actuator/health/liveness
               port: {{ .port }}
-            initialDelaySeconds: 30
+            initialDelaySeconds: 5
             periodSeconds: 10
             timeoutSeconds: 5
-            failureThreshold: 15  
+            failureThreshold: 18
 
           livenessProbe:
             httpGet:
