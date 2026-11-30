@@ -1,15 +1,14 @@
-{{- range .Values.microservices }}
----
+{{- if .Values.isWebApi }}
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ .name }}
-  namespace: {{ $.Release.Namespace }}
+  name: {{ .Values.name }}
+  namespace: {{ .Release.Namespace }}
 spec:
   selector:
-    app: {{ .name }}
+    app: {{ .Values.name }}
   ports:
     - protocol: TCP
-      port: {{ .port }}
-      targetPort: {{ .port }}
+      port: {{ .Values.port }}
+      targetPort: {{ .Values.port }}
 {{- end }}

@@ -1,70 +1,69 @@
-{{- range .Values.microservices }}
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ .name }}
-  namespace: {{ $.Release.Namespace }}
+  name: {{ .Values.name }}
+  namespace: {{ .Release.Namespace }}
   labels:
-    app: {{ .name }}
+    app: {{ .Values.name }}
   annotations:
     reloader.stakater.com/auto: "true"
 spec:
-  {{- if not .autoscaling.enabled }}
+  {{- if not .Values.autoscaling.enabled }}
   replicas: 1
   {{- end }}
   selector:
     matchLabels:
-      app: {{ .name }}
+      app: {{ .Values.name }}
   template:
     metadata:
       labels:
-        app: {{ .name }}
+        app: {{ .Values.name }}
     spec:
-      serviceAccountName: {{ .name }}-sa
+      serviceAccountName: {{ .Values.name }}-sa
       securityContext:
-        runAsNonRoot: {{ $.Values.security.runAsNonRoot }}
-        runAsUser: {{ $.Values.security.runAsUser }}
-        runAsGroup: {{ $.Values.security.runAsGroup }}
+        runAsNonRoot: {{ .Values.security.runAsNonRoot }}
+        runAsUser: {{ .Values.security.runAsUser }}
+        runAsGroup: {{ .Values.security.runAsGroup }}
         seccompProfile:
           type: RuntimeDefault
       containers:
-        - name: {{ .name }}
-          image: "{{ $.Values.image.registry }}/{{ .name }}:{{ .tag }}"
-          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+        - name: {{ .Values.name }}
+          image: "{{ .Values.image.registry }}/{{ .Values.name }}:{{ .Values.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
           securityContext:
             allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: {{ $.Values.security.readOnlyRootFilesystem }}
+            readOnlyRootFilesystem: {{ .Values.security.readOnlyRootFilesystem }}
             capabilities:
               drop:
                 - ALL
           ports:
-            - containerPort: {{ .port }}
+            - containerPort: {{ .Values.port }}
           env:
             # Redpanda connection
             - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
-              value: {{ $.Values.redpanda.bootstrapServers | quote }}
-            
+              value: {{ .Values.redpanda.bootstrapServers | quote }}
+
             # MySQL connection
             - name: SPRING_DATASOURCE_URL
-              value: "jdbc:mysql://{{ $.Values.mysql.host }}:{{ $.Values.mysql.port }}/{{ $.Values.mysql.databaseName }}?useSSL=false&allowPublicKeyRetrieval=true"
+              value: "jdbc:mysql://{{ .Values.mysql.host }}:{{ .Values.mysql.port }}/{{ .Values.mysql.databaseName }}?useSSL=false&allowPublicKeyRetrieval=true"
             - name: SPRING_DATASOURCE_USERNAME
               valueFrom:
                 secretKeyRef:
-                  name: {{ .name }}-db-secret
+                  name: {{ .Values.name }}-db-secret
                   key: MYSQL_USERNAME
             - name: SPRING_DATASOURCE_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ .name }}-db-secret
+                  name: {{ .Values.name }}-db-secret
                   key: MYSQL_PASSWORD
-            # Dynamic JVM Memory Management (70% Heap, 20% Off-Heap Buffer)
+
+            # Dynamic JVM Memory Management (70% Heap, 30% Off-Heap Buffer)
             - name: JAVA_TOOL_OPTIONS
-              value: "-Xms{{ div (mul .resources.requests.memoryMb 70) 100 }}m -Xmx{{ div (mul .resources.limits.memoryMb 70) 100 }}m"
+              value: "-Xms{{ div (mul .Values.resources.requests.memoryMb 70) 100 }}m -Xmx{{ div (mul .Values.resources.limits.memoryMb 70) 100 }}m"
 
             # Alloy settigns
             - name: OTEL_SERVICE_NAME
-              value: "{{ .name }}"
+              value: "{{ .Values.name }}"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: "http://alloy.grafana.svc.cluster.local:4317"
             - name: OTEL_EXPORTER_OTLP_PROTOCOL
@@ -78,7 +77,7 @@ spec:
             - name: PYROSCOPE_SERVER_ADDRESS
               value: "http://pyroscope.pyroscope.svc.cluster.local:4040"
             - name: PYROSCOPE_APPLICATION_NAME
-              value: "{{ .name }}"
+              value: "{{ .Values.name }}"
             - name: PYROSCOPE_FORMAT
               value: "jfr"
             - name: PYROSCOPE_PROFILER_ALLOC
@@ -86,13 +85,13 @@ spec:
             - name: PYROSCOPE_ALLOC_LIVE
               value: "true"
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: "service.name={{ .name }},k8s.namespace.name={{ $.Release.Namespace }},k8s.cluster.name=my-prod-cluster"
+              value: "service.name={{ .Values.name }},k8s.namespace.name={{ .Release.Namespace }},k8s.cluster.name=my-prod-cluster"
 
-          {{- if .isWebApi }}
+          {{- if .Values.isWebApi }}
           startupProbe:
             httpGet:
               path: /api/actuator/health/liveness
-              port: {{ .port }}
+              port: {{ .Values.port }}
             initialDelaySeconds: 5
             periodSeconds: 10
             timeoutSeconds: 5
@@ -101,7 +100,7 @@ spec:
           livenessProbe:
             httpGet:
               path: /api/actuator/health/liveness
-              port: {{ .port }}
+              port: {{ .Values.port }}
             periodSeconds: 15
             timeoutSeconds: 5
             failureThreshold: 3
@@ -109,7 +108,7 @@ spec:
           readinessProbe:
             httpGet:
               path: /api/actuator/health/readiness
-              port: {{ .port }}
+              port: {{ .Values.port }}
             periodSeconds: 15
             timeoutSeconds: 5
             failureThreshold: 3
@@ -117,11 +116,11 @@ spec:
 
           resources:
             requests:
-              cpu: "{{ .resources.requests.cpuMilli }}m"
-              memory: "{{ .resources.requests.memoryMb }}Mi"
+              cpu: "{{ .Values.resources.requests.cpuMilli }}m"
+              memory: "{{ .Values.resources.memoryMb }}Mi"
             limits:
-              cpu: "{{ .resources.limits.cpuMilli }}m"
-              memory: "{{ .resources.limits.memoryMb }}Mi"
+              cpu: "{{ .Values.resources.limits.cpuMilli }}m"
+              memory: "{{ .Values.resources.limits.memoryMb }}Mi"
           volumeMounts:
             - name: tmp
               mountPath: /tmp
@@ -129,4 +128,3 @@ spec:
         - name: tmp
           emptyDir:
             sizeLimit: 128Mi
-{{- end }}
