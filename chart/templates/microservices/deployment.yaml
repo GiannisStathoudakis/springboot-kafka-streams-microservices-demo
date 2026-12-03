@@ -36,8 +36,10 @@ spec:
             capabilities:
               drop:
                 - ALL
+          {{- if .Values.isWebApi }}
           ports:
             - containerPort: {{ .Values.port }}
+          {{- end }}
           env:
             # Redpanda connection
             - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
@@ -117,7 +119,7 @@ spec:
           resources:
             requests:
               cpu: "{{ .Values.resources.requests.cpuMilli }}m"
-              memory: "{{ .Values.resources.memoryMb }}Mi"
+              memory: "{{ .Values.resources.requests.memoryMb }}Mi"
             limits:
               cpu: "{{ .Values.resources.limits.cpuMilli }}m"
               memory: "{{ .Values.resources.limits.memoryMb }}Mi"
