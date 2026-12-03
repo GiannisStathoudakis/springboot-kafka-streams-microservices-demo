@@ -59,7 +59,7 @@ spec:
 
             # Dynamic JVM Memory Management (70% Heap, 30% Off-Heap Buffer)
             - name: JAVA_TOOL_OPTIONS
-              value: "-Xms{{ div (mul .Values.resources.requests.memoryMb 70) 100 }}m -Xmx{{ div (mul .Values.resources.limits.memoryMb 70) 100 }}m"
+              value: "-XX:+DisableAttachMechanism -Xms{{ div (mul .Values.resources.requests.memoryMb 70) 100 }}m -Xmx{{ div (mul .Values.resources.limits.memoryMb 70) 100 }}m"
 
             # Alloy settigns
             - name: OTEL_SERVICE_NAME
