@@ -86,6 +86,7 @@ jobs:
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: semgrep.sarif
+          category: "semgrep-${{ matrix.service }}"
 
       # -------------------------------------------------------------
       # BUILD STAGE
@@ -156,6 +157,7 @@ jobs:
         uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: trivy-results.sarif
+          category: "trivy-${{ matrix.service }}"
 
       - name: Push Docker Image to GHCR
         id: build-push
