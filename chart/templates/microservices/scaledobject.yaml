@@ -33,6 +33,13 @@ spec:
       metadata:
         serverAddress: {{ .Values.autoscalingDefaults.serverAddress }}
         customHeaders: "X-Scope-OrgID={{ .Values.autoscalingDefaults.tenant }}"
-        query: histogram_quantile(0.95, sum(rate(traces_spanmetrics_latency_bucket{namespace="{{ .Release.Namespace }}", service="{{ .Values.name }}"}[2m])) by (le))
+        query: >-
+          histogram_quantile(0.95,
+            sum(rate(traces_spanmetrics_latency_bucket{
+              k8s_namespace_name="{{ .Release.Namespace }}",
+              service="{{ .Values.name }}",
+              span_kind="SPAN_KIND_SERVER"
+            }[2m])) by (le)
+          ) or vector(0)
         threshold: '0.5'
 {{- end }}
