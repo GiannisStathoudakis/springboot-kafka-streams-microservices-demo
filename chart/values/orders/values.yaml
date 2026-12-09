@@ -1,7 +1,7 @@
 name: ms-orders
 port: 9091
 isWebApi: true
-tag: 56638b0d7fcf8cd22048cae1a58c234ea0155195
+tag: e18d8a3255018a8e45197e03cae7fb953f074027
 path: /orders
 
 resources:
