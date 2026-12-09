@@ -87,7 +87,7 @@ spec:
             - name: PYROSCOPE_ALLOC_LIVE
               value: "true"
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: "service.name={{ .Values.name }},k8s.namespace.name={{ .Release.Namespace }},k8s.cluster.name=my-prod-cluster"
+              value: "service.name={{ .Values.name }},k8s.namespace.name={{ .Release.Namespace }},k8s.container.name={{ .Values.name }},k8s.cluster.name=theonelab"
 
           {{- if .Values.isWebApi }}
           startupProbe:

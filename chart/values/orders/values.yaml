@@ -6,8 +6,8 @@ path: /orders
 
 resources:
   requests:
-    cpuMilli: 100
-    memoryMb: 256
+    cpuMilli: 250
+    memoryMb: 512
   limits:
     cpuMilli: 1000
     memoryMb: 1024
