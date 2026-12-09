@@ -79,7 +79,7 @@ jobs:
           
       - name: Semgrep - SAST Scanner
         run: |
-          docker run --rm -v "${PWD}:/src" -w "/src" semgrep/semgrep semgrep scan --config auto --sarif --output=semgrep.sarif ./${{ matrix.service }}
+          docker run --rm -v "${PWD}:/src" -w "/src" semgrep/semgrep:1.187.0 semgrep scan --config auto --sarif --output=semgrep.sarif ./${{ matrix.service }}
 
       - name: Upload Semgrep SARIF
         if: always()
