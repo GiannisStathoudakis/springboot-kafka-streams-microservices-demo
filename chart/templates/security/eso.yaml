@@ -10,7 +10,7 @@ spec:
   refreshInterval: "12h"
   secretStoreRef:
     name: vault-db-backend
-    kind: ClusterSecretStore
+    kind: SecretStore
   target:
     name: {{ .Values.name }}-db-secret
     creationPolicy: Owner
