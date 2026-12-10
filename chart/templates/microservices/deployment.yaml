@@ -20,6 +20,7 @@ spec:
         app: {{ .Values.name }}
     spec:
       serviceAccountName: {{ .Values.name }}-sa
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: {{ .Values.security.runAsNonRoot }}
         runAsUser: {{ .Values.security.runAsUser }}
