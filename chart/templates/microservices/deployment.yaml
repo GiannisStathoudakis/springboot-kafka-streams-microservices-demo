@@ -59,7 +59,7 @@ spec:
 
             # MySQL connection
             - name: SPRING_DATASOURCE_URL
-              value: "jdbc:mysql://{{ .Values.mysql.host }}:{{ .Values.mysql.port }}/{{ .Values.mysql.databaseName }}?useSSL=false&allowPublicKeyRetrieval=true"
+              value: "jdbc:mysql://{{ .Values.mysql.host }}:{{ .Values.mysql.port }}/{{ .Values.mysql.databaseName }}?sslMode=VERIFY_IDENTITY&trustCertificateKeyStoreUrl=file:///etc/ssl/internal-ca/truststore.jks&trustCertificateKeyStorePassword=changeit"
             - name: SPRING_DATASOURCE_USERNAME
               valueFrom:
                 secretKeyRef:
@@ -138,7 +138,13 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - name: internal-ca
+              mountPath: /etc/ssl/internal-ca
+              readOnly: true
       volumes:
         - name: tmp
           emptyDir:
             sizeLimit: 128Mi
+        - name: internal-ca
+          configMap:
+            name: internal-ca-bundle
