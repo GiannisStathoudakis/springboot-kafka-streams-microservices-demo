@@ -21,6 +21,7 @@ spec:
     spec:
       serviceAccountName: {{ .Values.name }}-sa
       automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
       securityContext:
         runAsNonRoot: {{ .Values.security.runAsNonRoot }}
         runAsUser: {{ .Values.security.runAsUser }}
@@ -41,7 +42,17 @@ spec:
           ports:
             - containerPort: {{ .Values.port }}
           {{- end }}
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 10
           env:
+            # Graceful shutdown (drains in-flight HTTP & Kafka before exit)
+            - name: SERVER_SHUTDOWN
+              value: "graceful"
+            - name: SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE
+              value: "25s"
+
             # Redpanda connection
             - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
               value: {{ .Values.redpanda.bootstrapServers | quote }}
@@ -64,7 +75,7 @@ spec:
             - name: JAVA_TOOL_OPTIONS
               value: "-XX:+DisableAttachMechanism -Xms{{ div (mul .Values.resources.requests.memoryMb 70) 100 }}m -Xmx{{ div (mul .Values.resources.limits.memoryMb 70) 100 }}m"
 
-            # Alloy settigns
+            # Alloy settings
             - name: OTEL_SERVICE_NAME
               value: "{{ .Values.name }}"
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
