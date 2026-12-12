@@ -57,7 +57,7 @@ spec:
             - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
               value: {{ .Values.redpanda.bootstrapServers | quote }}
 
-           # MySQL connection
+            # MySQL connection
             - name: SPRING_DATASOURCE_URL
               value: "jdbc:mysql://{{ .Values.mysql.host }}:{{ .Values.mysql.port }}/{{ .Values.mysql.databaseName }}?sslMode=VERIFY_IDENTITY&trustCertificateKeyStoreUrl=file:///etc/ssl/internal-ca/truststore.jks&trustCertificateKeyStorePassword=changeit"
             - name: SPRING_DATASOURCE_USERNAME
