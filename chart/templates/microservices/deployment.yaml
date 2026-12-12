@@ -59,7 +59,7 @@ spec:
 
             # MySQL connection
             - name: SPRING_DATASOURCE_URL
-              value: "jdbc:mysql://{{ .Values.mysql.host }}:{{ .Values.mysql.port }}/{{ .Values.mysql.databaseName }}?sslMode=VERIFY_IDENTITY&trustCertificateKeyStoreUrl=file:///etc/ssl/internal-ca/truststore.jks&trustCertificateKeyStorePassword=changeit"
+              value: "jdbc:mysql://{{ .Values.mysql.host }}:{{ .Values.mysql.port }}/{{ .Values.mysql.databaseName }}?sslMode=VERIFY_IDENTITY&trustCertificateKeyStoreType=PEM&trustCertificateKeyStoreUrl=file:///etc/ssl/internal-ca/ca.crt"
             - name: SPRING_DATASOURCE_USERNAME
               valueFrom:
                 secretKeyRef:
