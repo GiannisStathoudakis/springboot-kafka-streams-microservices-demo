@@ -1,4 +1,9 @@
 domain: production.kublab.org
+replicas: 1
+
+cluster:
+  name: theonelab
+
 image:
   registry: ghcr.io/giannisstathoudakis
   pullPolicy: IfNotPresent
@@ -8,6 +13,38 @@ security:
   runAsUser: 1000
   runAsGroup: 3000
   readOnlyRootFilesystem: true
+
+tls:
+  internalCaConfigMap: internal-ca-bundle
+  truststorePassword: changeit
+
+probes:
+  livenessPath: /api/actuator/health/liveness
+  readinessPath: /api/actuator/health/readiness
+
+gateway:
+  name: lab-gateway
+  namespace: envoy-gateway-system
+  sectionName: https
+
+externalSecrets:
+  refreshInterval: "12h"
+  secretStoreRef:
+    name: vault-db-backend
+    kind: SecretStore
+  vaultRolePrefix: database/creds
+
+observability:
+  enabled: true
+  otel:
+    endpoint: "http://alloy.grafana.svc.cluster.local:4317"
+    protocol: "grpc"
+  pyroscope:
+    enabled: true
+    serverAddress: "http://pyroscope.pyroscope.svc.cluster.local:4040"
+    format: "jfr"
+    profilerAlloc: "512k"
+    allocLive: "true"
 
 mysql:
   host: mysql.mysql.svc.cluster.local
@@ -20,6 +57,16 @@ redpanda:
 autoscalingDefaults:
   serverAddress: http://mimir-query-frontend.mimir.svc.cluster.local:8080/prometheus
   tenant: app
+  pollingInterval: 15
+  cooldownPeriod: 300
+  scaleDown:
+    stabilizationWindowSeconds: 300
+    percentValue: 50
+    periodSeconds: 60
+  latencyThreshold: "0.5"
+  cpuUtilization: "75"
 
 autoscaling:
   enabled: false
+  minReplicas: 1
+  maxReplicas: 5

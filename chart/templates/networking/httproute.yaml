@@ -6,16 +6,16 @@ metadata:
   namespace: {{ .Release.Namespace }}
 spec:
   parentRefs:
-    - name: lab-gateway
-      namespace: envoy-gateway-system
-      sectionName: https
+    - name: {{ .Values.gateway.name }}
+      namespace: {{ .Values.gateway.namespace }}
+      sectionName: {{ .Values.gateway.sectionName }}
   hostnames:
     - {{ .Values.domain | quote }}
   rules:
     - matches:
         - path:
             type: PathPrefix
-            value: {{ .Values.path }}
+            value: {{ .Values.path | quote }}
       backendRefs:
         - name: {{ .Values.name }}
           port: {{ .Values.port }}

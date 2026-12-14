@@ -7,10 +7,10 @@ metadata:
   name: {{ .Values.name }}-db-credentials
   namespace: {{ .Release.Namespace }}
 spec:
-  refreshInterval: "12h"
+  refreshInterval: {{ .Values.externalSecrets.refreshInterval | quote }}
   secretStoreRef:
-    name: vault-db-backend
-    kind: SecretStore
+    name: {{ .Values.externalSecrets.secretStoreRef.name }}
+    kind: {{ .Values.externalSecrets.secretStoreRef.kind }}
   target:
     name: {{ .Values.name }}-db-secret
     creationPolicy: Owner
@@ -20,4 +20,4 @@ spec:
         MYSQL_PASSWORD: '{{ "{{" }} .password {{ "}}" }}'
   dataFrom:
     - extract:
-        key: database/creds/{{ .Values.name }}-role
+        key: "{{ .Values.externalSecrets.vaultRolePrefix }}/{{ .Values.name }}-role"

@@ -9,7 +9,7 @@ metadata:
     reloader.stakater.com/auto: "true"
 spec:
   {{- if not .Values.autoscaling.enabled }}
-  replicas: 1
+  replicas: {{ .Values.replicas | default 1 }}
   {{- end }}
   selector:
     matchLabels:
@@ -59,7 +59,7 @@ spec:
 
             # MySQL connection
             - name: SPRING_DATASOURCE_URL
-              value: "jdbc:mysql://{{ .Values.mysql.host }}:{{ .Values.mysql.port }}/{{ .Values.mysql.databaseName }}?sslMode=VERIFY_IDENTITY&trustCertificateKeyStoreUrl=file:///etc/ssl/internal-ca/truststore.jks&trustCertificateKeyStorePassword=changeit"
+              value: "jdbc:mysql://{{ .Values.mysql.host }}:{{ .Values.mysql.port }}/{{ .Values.mysql.databaseName }}?sslMode=VERIFY_IDENTITY&trustCertificateKeyStoreUrl=file:///etc/ssl/internal-ca/truststore.jks&trustCertificateKeyStorePassword={{ .Values.tls.truststorePassword }}"
             - name: SPRING_DATASOURCE_USERNAME
               valueFrom:
                 secretKeyRef:
@@ -73,38 +73,44 @@ spec:
 
             # Dynamic JVM Memory Management (70% Heap, 30% Off-Heap Buffer)
             - name: JAVA_TOOL_OPTIONS
-              value: "-XX:+DisableAttachMechanism -Xms{{ div (mul .Values.resources.requests.memoryMb 70) 100 }}m -Xmx{{ div (mul .Values.resources.limits.memoryMb 70) 100 }}m"
+              value: "-XX:+DisableAttachMechanism -Xms{{ div (mul (int .Values.resources.requests.memoryMb) 70) 100 }}m -Xmx{{ div (mul (int .Values.resources.limits.memoryMb) 70) 100 }}m"
 
-            # Alloy settings
+            {{- if .Values.observability.enabled }}
+            # Alloy / OpenTelemetry settings
             - name: OTEL_SERVICE_NAME
-              value: "{{ .Values.name }}"
+              value: {{ .Values.name | quote }}
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
-              value: "http://alloy.grafana.svc.cluster.local:4317"
+              value: {{ .Values.observability.otel.endpoint | quote }}
             - name: OTEL_EXPORTER_OTLP_PROTOCOL
-              value: "grpc"
+              value: {{ .Values.observability.otel.protocol | quote }}
             - name: OTEL_TRACES_EXPORTER
               value: "otlp"
             - name: OTEL_METRICS_EXPORTER
               value: "otlp"
             - name: OTEL_LOGS_EXPORTER
               value: "otlp"
-            - name: PYROSCOPE_SERVER_ADDRESS
-              value: "http://pyroscope.pyroscope.svc.cluster.local:4040"
-            - name: PYROSCOPE_APPLICATION_NAME
-              value: "{{ .Values.name }}"
-            - name: PYROSCOPE_FORMAT
-              value: "jfr"
-            - name: PYROSCOPE_PROFILER_ALLOC
-              value: "512k"
-            - name: PYROSCOPE_ALLOC_LIVE
-              value: "true"
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: "service.name={{ .Values.name }},k8s.namespace.name={{ .Release.Namespace }},k8s.container.name={{ .Values.name }},k8s.cluster.name=theonelab"
+              value: "service.name={{ .Values.name }},k8s.namespace.name={{ .Release.Namespace }},k8s.container.name={{ .Values.name }},k8s.cluster.name={{ .Values.cluster.name }}"
+
+            {{- if .Values.observability.pyroscope.enabled }}
+            # Pyroscope settings
+            - name: PYROSCOPE_SERVER_ADDRESS
+              value: {{ .Values.observability.pyroscope.serverAddress | quote }}
+            - name: PYROSCOPE_APPLICATION_NAME
+              value: {{ .Values.name | quote }}
+            - name: PYROSCOPE_FORMAT
+              value: {{ .Values.observability.pyroscope.format | quote }}
+            - name: PYROSCOPE_PROFILER_ALLOC
+              value: {{ .Values.observability.pyroscope.profilerAlloc | quote }}
+            - name: PYROSCOPE_ALLOC_LIVE
+              value: {{ .Values.observability.pyroscope.allocLive | quote }}
+            {{- end }}
+            {{- end }}
 
           {{- if .Values.isWebApi }}
           startupProbe:
             httpGet:
-              path: /api/actuator/health/liveness
+              path: {{ .Values.probes.livenessPath }}
               port: {{ .Values.port }}
             initialDelaySeconds: 5
             periodSeconds: 10
@@ -113,7 +119,7 @@ spec:
 
           livenessProbe:
             httpGet:
-              path: /api/actuator/health/liveness
+              path: {{ .Values.probes.livenessPath }}
               port: {{ .Values.port }}
             periodSeconds: 15
             timeoutSeconds: 5
@@ -121,7 +127,7 @@ spec:
 
           readinessProbe:
             httpGet:
-              path: /api/actuator/health/readiness
+              path: {{ .Values.probes.readinessPath }}
               port: {{ .Values.port }}
             periodSeconds: 15
             timeoutSeconds: 5
@@ -147,4 +153,4 @@ spec:
             sizeLimit: 128Mi
         - name: internal-ca
           configMap:
-            name: internal-ca-bundle
+            name: {{ .Values.tls.internalCaConfigMap }}
