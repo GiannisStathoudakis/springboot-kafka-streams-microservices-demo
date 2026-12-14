@@ -1,6 +1,5 @@
 package com.tribune.demo.ecommerce.orders.config;
 
-
 import com.tribune.demo.ecommerce.domain.KafkaIds;
 import com.tribune.demo.ecommerce.domain.Order;
 import com.tribune.demo.ecommerce.domain.Topics;
@@ -17,6 +16,7 @@ import org.apache.kafka.streams.state.Stores;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.kafka.annotation.EnableKafkaStreams;
 import org.springframework.kafka.config.KafkaStreamsConfiguration;
 
@@ -27,7 +27,6 @@ import java.util.Map;
 import static com.tribune.demo.ecommerce.domain.Topics.ORDERS;
 import static org.apache.kafka.streams.StreamsConfig.*;
 
-
 @Slf4j
 @RequiredArgsConstructor
 @Configuration
@@ -37,7 +36,9 @@ public class KafkaStreamConfig {
     private final OrderService orderService;
 
     @Bean(name = "defaultKafkaStreamsConfig")
-    public KafkaStreamsConfiguration kStreamsConfig(@Value("${spring.kafka.bootstrap-servers}") String bootstrapServers) {
+    public KafkaStreamsConfiguration kStreamsConfig(
+            @Value("${spring.kafka.bootstrap-servers}") String bootstrapServers,
+            Environment env) {
         log.info("Configuring Kafka Streams");
         Map<String, Object> props = new HashMap<>();
         props.put(APPLICATION_ID_CONFIG, "ms-orders-streams-app");
@@ -45,34 +46,27 @@ public class KafkaStreamConfig {
         props.put(DEFAULT_KEY_SERDE_CLASS_CONFIG, Serdes.LongSerde.class);
         props.put(DEFAULT_VALUE_SERDE_CLASS_CONFIG, OrderJsonSerde.class);
         props.put(NUM_STREAM_THREADS_CONFIG, 3);
+        applyKafkaSecurityProps(props, env);
 
         return new KafkaStreamsConfiguration(props);
     }
 
-    //this is the one that will get results from other topics to check
     @Bean
     public KStream<Long, Order> stream(StreamsBuilder builder) {
-        //provides serialization and deserialization in JSON format
-        // Using custom OrderJsonSerde from commons module
-
         Serde<Long> keySerde = Serdes.Long();
         Serde<Order> valueSerde = new OrderJsonSerde();
 
-        // Kafka stream => it's a record stream that represents key & value pairs
-        // key and value serdes means Key & value serializers & deserializers
-        //of course, the key in our case is the order id
         KStream<Long, Order> paymentStream = builder
-                .stream(Topics.PAYMENTS, Consumed.with(keySerde, valueSerde));//Consumed With == passing some parameters for configuring the generated stream
+                .stream(Topics.PAYMENTS, Consumed.with(keySerde, valueSerde));
 
         KStream<Long, Order> stockStream = builder
                 .stream(Topics.STOCK, Consumed.with(keySerde, valueSerde));
 
-        //join records from both tables
         paymentStream.join(
                         stockStream,
-                        orderService::confirm,//the value joiner == the one responsible for joining the two records
-                        JoinWindows.ofTimeDifferenceWithNoGrace(Duration.ofSeconds(10)), // timestamps of matched records must fall within this window of time
-                        StreamJoined.with(keySerde, valueSerde, valueSerde)//the key must be the same, 1st stream serde, 2nd stream serde
+                        orderService::confirm,
+                        JoinWindows.ofTimeDifferenceWithNoGrace(Duration.ofSeconds(10)),
+                        StreamJoined.with(keySerde, valueSerde, valueSerde)
                 )
                 .peek((k, v) -> log.info("Kafka stream match: key[{}],value[{}]", k, v))
                 .to(ORDERS);
@@ -80,14 +74,8 @@ public class KafkaStreamConfig {
         return paymentStream;
     }
 
-    /**
-     * To build a persistent key-value store
-     * This KTable will be used to store all the Orders
-     ***/
-
     @Bean
     public KTable<Long, Order> table(StreamsBuilder builder) {
-
         KeyValueBytesStoreSupplier store = Stores.persistentKeyValueStore(KafkaIds.ORDERS);
 
         Serde<Long> keySerde = Serdes.Long();
@@ -100,5 +88,23 @@ public class KafkaStreamConfig {
         return stream.toTable(Materialized.<Long, Order>as(store)
                 .withKeySerde(keySerde)
                 .withValueSerde(valueSerde));
+    }
+
+    private void applyKafkaSecurityProps(Map<String, Object> props, Environment env) {
+        putIfPresent(props, "security.protocol", env.getProperty("spring.kafka.properties.security.protocol"));
+        putIfPresent(props, "sasl.mechanism", env.getProperty("spring.kafka.properties.sasl.mechanism"));
+        putIfPresent(props, "sasl.jaas.config", env.getProperty("spring.kafka.properties.sasl.jaas.config"));
+        String trustStoreLocation = env.getProperty("spring.kafka.ssl.trust-store-location");
+        if (trustStoreLocation != null && !trustStoreLocation.isBlank()) {
+            props.put("ssl.truststore.location", trustStoreLocation.replaceFirst("^file:", ""));
+        }
+        putIfPresent(props, "ssl.truststore.password", env.getProperty("spring.kafka.ssl.trust-store-password"));
+        putIfPresent(props, "ssl.truststore.type", env.getProperty("spring.kafka.ssl.trust-store-type"));
+    }
+
+    private void putIfPresent(Map<String, Object> props, String key, String value) {
+        if (value != null && !value.isBlank()) {
+            props.put(key, value);
+        }
     }
 }
