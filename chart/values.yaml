@@ -10,8 +10,8 @@ image:
 
 security:
   runAsNonRoot: true
-  runAsUser: 1000
-  runAsGroup: 3000
+  runAsUser: 65532
+  runAsGroup: 65532
   readOnlyRootFilesystem: true
 
 tls:
