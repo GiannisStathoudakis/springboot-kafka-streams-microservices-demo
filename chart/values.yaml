@@ -15,7 +15,7 @@ security:
   readOnlyRootFilesystem: true
 
 tls:
-  internalCaConfigMap: internal-ca-bundle
+  internalCaConfigMap: internal-ca-jks-bundle
   truststorePassword: changeit
 
 probes:
