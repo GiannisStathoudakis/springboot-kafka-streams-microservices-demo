@@ -56,6 +56,21 @@ spec:
             # Redpanda connection
             - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
               value: {{ .Values.redpanda.bootstrapServers | quote }}
+            - name: SPRING_KAFKA_PROPERTIES_SECURITY_PROTOCOL
+              value: "SASL_SSL"
+            - name: SPRING_KAFKA_PROPERTIES_SASL_MECHANISM
+              value: "SCRAM-SHA-256"
+            - name: SPRING_KAFKA_PROPERTIES_SASL_JAAS_CONFIG
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.name }}-kafka-secret
+                  key: KAFKA_JAAS_CONFIG
+            - name: SPRING_KAFKA_SSL_TRUST_STORE_LOCATION
+              value: "file:/etc/ssl/internal-ca/truststore.jks"
+            - name: SPRING_KAFKA_SSL_TRUST_STORE_PASSWORD
+              value: {{ .Values.tls.truststorePassword | quote }}
+            - name: SPRING_KAFKA_SSL_TRUST_STORE_TYPE
+              value: "JKS"
 
             # MySQL connection
             - name: SPRING_DATASOURCE_URL

@@ -7,10 +7,10 @@ metadata:
   name: {{ .Values.name }}-db-credentials
   namespace: {{ .Release.Namespace }}
 spec:
-  refreshInterval: {{ .Values.externalSecrets.refreshInterval | quote }}
+  refreshInterval: {{ .Values.externalSecrets.db.refreshInterval | quote }}
   secretStoreRef:
-    name: {{ .Values.externalSecrets.secretStoreRef.name }}
-    kind: {{ .Values.externalSecrets.secretStoreRef.kind }}
+    name: {{ .Values.externalSecrets.db.storeName }}
+    kind: {{ .Values.externalSecrets.kind }}
   target:
     name: {{ .Values.name }}-db-secret
     creationPolicy: Owner
@@ -20,4 +20,24 @@ spec:
         MYSQL_PASSWORD: '{{ "{{" }} .password {{ "}}" }}'
   dataFrom:
     - extract:
-        key: "{{ .Values.externalSecrets.vaultRolePrefix }}/{{ .Values.name }}-role"
+        key: "{{ .Values.externalSecrets.db.vaultRolePrefix }}/{{ .Values.name }}-role"
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: {{ .Values.name }}-kafka-credentials
+  namespace: {{ .Release.Namespace }}
+spec:
+  refreshInterval: {{ .Values.externalSecrets.kafka.refreshInterval | quote }}
+  secretStoreRef:
+    name: {{ .Values.externalSecrets.kafka.storeName }}
+    kind: {{ .Values.externalSecrets.kind }}
+  target:
+    name: {{ .Values.name }}-kafka-secret
+    creationPolicy: Owner
+    template:
+      data:
+        KAFKA_JAAS_CONFIG: 'org.apache.kafka.common.security.scram.ScramLoginModule required username="{{ "{{" }} .username {{ "}}" }}" password="{{ "{{" }} .password {{ "}}" }}";'
+  dataFrom:
+    - extract:
+        key: "{{ .Release.Namespace }}/kafka-{{ .Values.name }}"
