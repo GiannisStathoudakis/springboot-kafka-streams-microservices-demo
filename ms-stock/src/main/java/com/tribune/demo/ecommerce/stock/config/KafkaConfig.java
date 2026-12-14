@@ -8,7 +8,7 @@ import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.LongDeserializer;
 import org.apache.kafka.common.serialization.LongSerializer;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.annotation.EnableKafka;
@@ -34,11 +34,9 @@ import java.util.Map;
 public class KafkaConfig {
 
     @Bean
-    public ConsumerFactory<Long, Order> consumerFactory(@Value("${spring.kafka.bootstrap-servers}") String bootstrapServers) {
-        log.info("Configuring consumer factory for bootstrap servers: {}", bootstrapServers);
-        Map<String, Object> props = new HashMap<>();
-        props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
-        props.put(ConsumerConfig.GROUP_ID_CONFIG, "ms-stock");
+    public ConsumerFactory<Long, Order> consumerFactory(KafkaProperties kafkaProperties) {
+        Map<String, Object> props = new HashMap<>(kafkaProperties.buildConsumerProperties());
+        props.put(ConsumerConfig.GROUP_ID_CONFIG, "ms-stock"); // "ms-payments" στο ms-payment
         props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, LongDeserializer.class);
         props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, OrderJsonDeserializer.class);
         props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
@@ -58,11 +56,8 @@ public class KafkaConfig {
     }
 
     @Bean
-    public ProducerFactory<Long, Order> producerFactory(@Value("${spring.kafka.bootstrap-servers}") String bootstrapServers) {
-        log.info("Configuring producer factory for bootstrap servers: {}", bootstrapServers);
-        Map<String, Object> configProps = new HashMap<>();
-
-        configProps.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, bootstrapServers);
+    public ProducerFactory<Long, Order> producerFactory(KafkaProperties kafkaProperties) {
+        Map<String, Object> configProps = new HashMap<>(kafkaProperties.buildProducerProperties());
         configProps.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, LongSerializer.class);
         configProps.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, OrderJsonSerializer.class);
         configProps.put(ProducerConfig.ACKS_CONFIG, "all");

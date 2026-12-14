@@ -8,7 +8,7 @@ import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.LongDeserializer;
 import org.apache.kafka.common.serialization.LongSerializer;
 import org.apache.kafka.common.serialization.StringDeserializer;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.task.TaskExecutor;
@@ -31,6 +31,17 @@ import java.util.Map;
 @Configuration
 @EnableKafka
 public class KafkaConfig {
+    @Bean(name = "defaultKafkaStreamsConfig")
+    public KafkaStreamsConfiguration kStreamsConfig(KafkaProperties kafkaProperties) {
+        log.info("Configuring Kafka Streams");
+        Map<String, Object> props = new HashMap<>(kafkaProperties.buildStreamsProperties());
+        props.put(APPLICATION_ID_CONFIG, "ms-orders-streams-app");
+        props.put(DEFAULT_KEY_SERDE_CLASS_CONFIG, Serdes.LongSerde.class);
+        props.put(DEFAULT_VALUE_SERDE_CLASS_CONFIG, OrderJsonSerde.class);
+        props.put(NUM_STREAM_THREADS_CONFIG, 3);
+
+        return new KafkaStreamsConfiguration(props);
+    }
 
     @Bean
     public ConsumerFactory<Long, Order> consumerFactory(@Value("${spring.kafka.bootstrap-servers}") String bootstrapServers) {
