@@ -50,7 +50,7 @@ observability:
     allocLive: "true"
 
 mysql:
-  host: mysql.mysql.svc.cluster.local
+  host: percona-mysql.mysql.svc.cluster.local
   port: 3306
   databaseName: ecommerce
 
