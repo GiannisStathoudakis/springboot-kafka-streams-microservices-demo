@@ -40,7 +40,7 @@ externalSecrets:
 observability:
   enabled: true
   otel:
-    endpoint: "http://alloy.grafana.svc.cluster.local:4317"
+    endpoint: "http://alloy-gateway.grafana.svc.cluster.local:4317"
     protocol: "grpc"
   pyroscope:
     enabled: true
