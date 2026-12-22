@@ -90,6 +90,11 @@ spec:
             - name: JAVA_TOOL_OPTIONS
               value: "-XX:+DisableAttachMechanism -Xms{{ div (mul (int .Values.resources.requests.memoryMb) 70) 100 }}m -Xmx{{ div (mul (int .Values.resources.limits.memoryMb) 70) 100 }}m"
 
+            - name: K8S_POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+
             {{- if .Values.observability.enabled }}
             # Alloy / OpenTelemetry settings
             - name: OTEL_SERVICE_NAME
@@ -105,7 +110,7 @@ spec:
             - name: OTEL_LOGS_EXPORTER
               value: "otlp"
             - name: OTEL_RESOURCE_ATTRIBUTES
-              value: "service.name={{ .Values.name }},k8s.namespace.name={{ .Release.Namespace }},k8s.container.name={{ .Values.name }},k8s.cluster.name={{ .Values.cluster.name }}"
+              value: "service.namespace={{ .Release.Namespace }},service.instance.id=$(K8S_POD_NAME),service.version={{ .Values.tag }},deployment.environment.name={{ .Values.environment | default "prod" }},k8s.namespace.name={{ .Release.Namespace }},k8s.pod.name=$(K8S_POD_NAME),k8s.container.name={{ .Values.name }},k8s.cluster.name={{ .Values.cluster.name }}"
 
             {{- if .Values.observability.pyroscope.enabled }}
             # Pyroscope settings

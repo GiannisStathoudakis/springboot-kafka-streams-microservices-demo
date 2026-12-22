@@ -41,11 +41,12 @@ spec:
           (histogram_quantile(0.95,
             sum by (le) (
               rate(http_server_request_duration_seconds_bucket{
-                namespace="{{ .Release.Namespace }}",
-                container="{{ .Values.name }}"
+                k8s_namespace_name="{{ .Release.Namespace }}",
+                k8s_container_name="{{ .Values.name }}"
               }[5m])
             )
           ) >= 0) or vector(0)
+
         threshold: {{ .Values.autoscaling.latencyThreshold | default .Values.autoscalingDefaults.latencyThreshold | quote }}
     {{- end }}
 
